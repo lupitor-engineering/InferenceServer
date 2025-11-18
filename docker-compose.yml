@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  vllm:
+    image: vllm/vllm-openai:latest
+    runtime: nvidia
+    environment:
+      CUDA_VISIBLE_DEVICES: "0,1,2,3"
+    command:
+      # Model configuration
+      - --model=meta-llama/Llama-3.1-8B-Instruct
+      - --tensor-parallel-size=4
+
+      # Performance tuning
+      - --max-num-seqs=512
+      - --gpu-memory-utilization=0.95
+      - --enable-prefix-caching
+      - --disable-log-requests
+
+      # Network
+      - --host=0.0.0.0
+      - --port=8000
+
+    ports:
+      - "8000:8000"
+
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ['0', '1', '2', '3']
+              capabilities: [gpu]
+
+    restart: unless-stopped
+
+    # Optional: Mount cache to persist downloaded models
+    volumes:
+      - ~/.cache/huggingface:/root/.cache/huggingface
